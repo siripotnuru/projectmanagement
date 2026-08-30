@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>Project Management Tool</title>
+
+    <style>
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f3f4f6;
+        }
+
+        header {
+            background: #2563eb;
+            color: white;
+            padding: 20px 40px;
+        }
+
+        header h1 {
+            margin: 0;
+        }
+
+        .container {
+            width: 90%;
+            max-width: 1100px;
+            margin: 30px auto;
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            margin-bottom: 25px;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+
+        input,
+        textarea,
+        select {
+            width: 100%;
+            padding: 10px;
+            margin: 8px 0;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+        }
+
+        textarea {
+            resize: vertical;
+        }
+
+        button {
+            background: #2563eb;
+            color: white;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            opacity: 0.9;
+        }
+
+        .project {
+            border-left: 5px solid #2563eb;
+        }
+
+        .task {
+            background: #f8fafc;
+            border: 1px solid #ddd;
+            padding: 18px;
+            margin-top: 15px;
+            border-radius: 8px;
+        }
+
+        .comment {
+            background: white;
+            padding: 10px;
+            margin: 8px 0;
+            border-radius: 5px;
+            border: 1px solid #eee;
+        }
+
+        .status-form {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .status-form select {
+            width: auto;
+        }
+
+        .empty {
+            text-align: center;
+            padding: 30px;
+            background: white;
+            border-radius: 10px;
+        }
+
+    </style>
+
+</head>
+
+
+<body>
+
+
+<header>
+
+    <h1>
+        Project Management Tool
+    </h1>
+
+</header>
+
+
+<div class="container">
+
+
+    <!-- Welcome -->
+
+    <div class="card">
+
+        <h2>
+            Welcome, {{ user.username }}!
+        </h2>
+
+        <p>
+            Manage your projects, tasks and comments.
+        </p>
+
+    </div>
+
+
+
+    <!-- Create Project -->
+
+    <div class="card">
+
+        <h2>
+            Create New Project
+        </h2>
+
+        <form
+            method="post"
+            action="{% url 'create_project' %}"
+        >
+
+            {% csrf_token %}
+
+            <input
+                type="text"
+                name="name"
+                placeholder="Project name"
+                required
+            >
+
+            <textarea
+                name="description"
+                rows="4"
+                placeholder="Project description"
+            ></textarea>
+
+            <button type="submit">
+                Create Project
+            </button>
+
+        </form>
+
+    </div>
+
+
+
+    <!-- Projects -->
+
+    {% for project in projects %}
+
+
+    <div class="card project">
+
+        <h2>
+            {{ project.name }}
+        </h2>
+
+        <p>
+            {{ project.description }}
+        </p>
+
+        <p>
+            <strong>Owner:</strong>
+            {{ project.owner.username }}
+        </p>
+
+
+
+        <!-- Create Task -->
+
+        <h3>
+            Create Task
+        </h3>
+
+        <form
+            method="post"
+            action="{% url 'create_task' project.id %}"
+        >
+
+            {% csrf_token %}
+
+            <input
+                type="text"
+                name="title"
+                placeholder="Task title"
+                required
+            >
+
+            <textarea
+                name="description"
+                rows="3"
+                placeholder="Task description"
+            ></textarea>
+
+
+            <label>
+                <strong>Assign to:</strong>
+            </label>
+
+            <select name="assigned_to">
+
+                {% for member in project.members.all %}
+
+                    <option value="{{ member.id }}">
+                        {{ member.username }}
+                    </option>
+
+                {% endfor %}
+
+            </select>
+
+
+            <button type="submit">
+                Add Task
+            </button>
+
+        </form>
+
+
+
+        <!-- Tasks -->
+
+        <h3>
+            Tasks
+        </h3>
+
+
+        {% for task in project.tasks.all %}
+
+
+        <div class="task">
+
+
+            <h3>
+                {{ task.title }}
+            </h3>
+
+
+            <p>
+                {{ task.description }}
+            </p>
+
+
+            <p>
+
+                <strong>
+                    Assigned to:
+                </strong>
+
+                {% if task.assigned_to %}
+
+                    {{ task.assigned_to.username }}
+
+                {% else %}
+
+                    Not assigned
+
+                {% endif %}
+
+            </p>
+
+
+
+            <!-- Status -->
+
+            <form
+                method="post"
+                action="{% url 'update_task_status' task.id %}"
+                class="status-form"
+            >
+
+                {% csrf_token %}
+
+                <strong>
+                    Status:
+                </strong>
+
+                <select name="status">
+
+                    <option
+                        value="todo"
+                        {% if task.status == "todo" %}
+                        selected
+                        {% endif %}
+                    >
+                        To Do
+                    </option>
+
+
+                    <option
+                        value="in_progress"
+                        {% if task.status == "in_progress" %}
+                        selected
+                        {% endif %}
+                    >
+                        In Progress
+                    </option>
+
+
+                    <option
+                        value="done"
+                        {% if task.status == "done" %}
+                        selected
+                        {% endif %}
+                    >
+                        Done
+                    </option>
+
+                </select>
+
+
+                <button type="submit">
+                    Update
+                </button>
+
+            </form>
+
+
+
+            <!-- Comments -->
+
+            <h4>
+                Comments
+            </h4>
+
+
+            {% for comment in task.comments.all %}
+
+
+            <div class="comment">
+
+                <strong>
+                    {{ comment.author.username }}
+                </strong>:
+
+                {{ comment.content }}
+
+            </div>
+
+
+            {% empty %}
+
+                <p>
+                    No comments yet.
+                </p>
+
+            {% endfor %}
+
+
+
+            <!-- Add Comment -->
+
+            <form
+                method="post"
+                action="{% url 'add_task_comment' task.id %}"
+            >
+
+                {% csrf_token %}
+
+                <input
+                    type="text"
+                    name="content"
+                    placeholder="Write a comment..."
+                    required
+                >
+
+                <button type="submit">
+                    Comment
+                </button>
+
+            </form>
+
+
+        </div>
+
+
+        {% empty %}
+
+            <p>
+                No tasks in this project yet.
+            </p>
+
+        {% endfor %}
+
+
+    </div>
+
+
+    {% empty %}
+
+
+    <div class="empty">
+
+        <h2>
+            No projects found
+        </h2>
+
+        <p>
+            Create your first project above.
+        </p>
+
+    </div>
+
+
+    {% endfor %}
+
+
+</div>
+
+
+</body>
+
+</html>
